@@ -60,8 +60,8 @@ namespace PhishingDetectionEngine.Core.ServiceModules
                 "banking", "financial", "personal information", "social security",
                 "credit card", "debit card", "paypal", "bitcoin",
                 "crypto", "password reset", "account recovery", "unlock account",
-                "activate", "accept", "awards", "award",
-                "start"
+                "activate", "accept", "awards", "award", "training",
+                "start", 
             };
 
             // Urgent action words 
