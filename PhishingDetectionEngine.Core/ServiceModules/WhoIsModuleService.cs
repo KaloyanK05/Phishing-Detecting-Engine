@@ -64,7 +64,7 @@ namespace PhishingDetectionEngine.Core.ServiceModules
                 else
                 {
                     // Fallback: return empty HashSet if file not found and log the error
-                    Console.WriteLine("No configuration files found for Content module");
+                    Console.WriteLine("No configuration files found for WhoIs module");
                     return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 }
             }
