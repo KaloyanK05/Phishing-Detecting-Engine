@@ -21,17 +21,19 @@ namespace PhishingDetectionEngine.Core.ServiceModules
         private readonly HashSet<string> _genericEmailPatterns;
         private readonly HashSet<string> _whoIsPrivacyIndicators;
         private readonly HashSet<string> _highRiskSubdomainPatterns;
+        private readonly HashSet<string> _legitimateDomains;
 
         public WhoIsModuleService()
         {
-            _commonPrefixes = LoadWordListFromJson("Config/CommonPrefixes.json");
-            _commonMultiPartCountryCodes = LoadWordListFromJson("Config/CommonMultiPartCountryCodes.json");
-            _commonTlds = LoadWordListFromJson("Config/CommonTlds.json");
-            _highRiskNsProviders = LoadWordListFromJson("Config/HighRiskNameServerProviders.json");
-            _legitimateNsProviders = LoadWordListFromJson("Config/LegitimateNameServerProviders.json");
-            _genericEmailPatterns = LoadWordListFromJson("Config/GenericEmailPatterns.json");
-            _whoIsPrivacyIndicators = LoadWordListFromJson("Config/WhoIsPrivacyIndicators.json");
-            _highRiskSubdomainPatterns = LoadWordListFromJson("Config/HighRiskSubDomainPatterns.json");
+            _commonPrefixes = LoadWordListFromJson("Config/WhoIsModuleConfig/CommonPrefixes.json");
+            _commonMultiPartCountryCodes = LoadWordListFromJson("Config/WhoIsModuleConfig/CommonMultiPartCountryCodes.json");
+            _commonTlds = LoadWordListFromJson("Config/WhoIsModuleConfig/CommonTlds.json");
+            _highRiskNsProviders = LoadWordListFromJson("Config/WhoIsModuleConfig/HighRiskNameServerProviders.json");
+            _legitimateNsProviders = LoadWordListFromJson("Config/WhoIsModuleConfig/LegitimateNameServerProviders.json");
+            _genericEmailPatterns = LoadWordListFromJson("Config/WhoIsModuleConfig/GenericEmailPatterns.json");
+            _whoIsPrivacyIndicators = LoadWordListFromJson("Config/WhoIsModuleConfig/WhoIsPrivacyIndicators.json");
+            _highRiskSubdomainPatterns = LoadWordListFromJson("Config/WhoIsModuleConfig/HighRiskSubDomainPatterns.json");
+            _legitimateDomains = LoadWordListFromJson("Config/WhoIsModuleConfig/LegitimateDomains.json");
         }
         private HashSet<string> LoadWordListFromJson(string configPath)
         {
@@ -90,6 +92,17 @@ namespace PhishingDetectionEngine.Core.ServiceModules
                     EmailSubject = eml.Subject,
                     Percentage = 0,
                     Flags = ["No valid domain found!"],
+                    DateOfScan = DateTime.Now
+                };
+            }
+            // Check if the domain is in the legitimate domains list
+            if (_legitimateDomains.Contains(domain))
+            {
+                return new DetectionResult
+                {
+                    EmailSubject = eml.Subject,
+                    Percentage = 0, // No risk for legitimate domains
+                    Flags = [$"Domain '{domain}' is in the list of legitimate domains."],
                     DateOfScan = DateTime.Now
                 };
             }
@@ -230,7 +243,14 @@ namespace PhishingDetectionEngine.Core.ServiceModules
         {
             var riskScore = 0;
 
-            // Check if subdomain actually resolves in DNS
+            // Check if the root domain is legitimate
+            if (_legitimateDomains.Contains(rootDomain))
+            {
+                flags.Add($"Subdomain '{subdomain}' belongs to legitimate root domain '{rootDomain}'.");
+                return riskScore; // Skip further checks for legitimate subdomains
+            }
+
+            // Check if subdomain resolves in DNS
             var subdomainResolves = await ValidateDomainExists(subdomain);
 
             if (!subdomainResolves)
@@ -263,6 +283,7 @@ namespace PhishingDetectionEngine.Core.ServiceModules
 
             return riskScore;
         }
+
         private async Task<bool> ValidateDomainExists(string domain)
         {
             try
